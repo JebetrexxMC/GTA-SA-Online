@@ -1,0 +1,71 @@
+name: Android build checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout GTA SA Online scaffold
+        uses: actions/checkout@v4
+
+      - name: Checkout Wagu multiplayer source
+        uses: actions/checkout@v4
+        with:
+          repository: JebetrexxMC/wagu
+          path: upstream/wagu
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27
+          add-to-path: true
+
+      - name: Build Wagu Android native libraries
+        working-directory: upstream/wagu
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          chmod +x build_ndk.sh
+          ./build_ndk.sh "armeabi-v7a arm64-v8a"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build scaffold APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta-sa-online-ci-build
+          if-no-files-found: error
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            upstream/wagu/bin/libMP32.so
+            upstream/wagu/bin/libMP64.so
