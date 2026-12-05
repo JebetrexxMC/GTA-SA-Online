@@ -11,7 +11,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         TextView status = new TextView(this);
-        status.setText("GTA SA Online\\n\\n" + nativeStatus() + "\\n\\nDevelopment scaffold only — game runtime not integrated.");
+        status.setText("GTA SA Online\n\n" + nativeStatus() + "\\n\\nDevelopment scaffold only — game runtime not integrated.");
         status.setTextSize(18);
         status.setPadding(32, 48, 32, 32);
         setContentView(status);
